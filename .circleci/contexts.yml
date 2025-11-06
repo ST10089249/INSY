@@ -1,0 +1,3 @@
+SonarCloud:
+  SONAR_TOKEN: "your-sonarcloud-token-here"
+  MONGODB_URI: "mongodb://localhost:27017/employee_payments_test"

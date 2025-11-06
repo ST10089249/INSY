@@ -1,0 +1,59 @@
+version: 2.1
+
+orbs:
+  sonarcloud: sonarsource/sonarcloud@1.0.3
+  node: circleci/node@5.1.0
+
+jobs:
+  test-and-scan:
+    working_directory: ~/project
+    docker:
+      - image: cimg/node:18.17.0
+        environment:
+          MONGODB_URI: mongodb://localhost:27017/employee_payments_test
+      - image: cimg/mongo:6.0
+    steps:
+      - checkout
+      
+      - node/install-packages:
+          pkg-manager: npm
+          
+      - run:
+          name: Run security audit
+          command: |
+            npm audit --audit-level=high
+            cd frontend && npm audit --audit-level=high
+            cd ../backend && npm audit --audit-level=high
+          
+      - run:
+          name: Run backend tests
+          command: |
+            cd backend
+            npm test
+          
+      - run:
+          name: Run frontend tests
+          command: |
+            cd frontend
+            npm test -- --coverage --watchAll=false
+          
+      - run:
+          name: Build frontend
+          command: |
+            cd frontend
+            npm run build
+          
+      - run:
+          name: Seed test data
+          command: |
+            cd backend
+            MONGODB_URI=mongodb://localhost:27017/employee_payments_test node ../scripts/seedEmployees.js
+          
+      - sonarcloud/scan:
+          quality-gate: true
+
+workflows:
+  main:
+    jobs:
+      - test-and-scan:
+          context: SonarCloud

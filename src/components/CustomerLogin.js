@@ -1,47 +1,22 @@
 import React, { useState } from 'react';
-import { ValidationPatterns, sanitizeInput, validateFormData } from '../utils/validation';
 
 const CustomerLogin = ({ onLogin }) => {
     const [formData, setFormData] = useState({
-        email: '',
-        password: ''
+        email: '',  // Changed from pre-filled to empty
+        password: '' // Changed from pre-filled to empty
     });
-    const [errors, setErrors] = useState({});
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        let sanitizedValue = value;
-        
-        if (name === 'email') {
-            sanitizedValue = sanitizeInput(value, ValidationPatterns.EMAIL_INPUT);
-        }
-        
-        setFormData(prev => ({
-            ...prev,
-            [name]: sanitizedValue
-        }));
-        
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        
-        const validationErrors = validateFormData(formData);
-        if (Object.keys(validationErrors).length > 0) {
-            setErrors(validationErrors);
-            setLoading(false);
-            return;
-        }
+        setError('');
         
         try {
-            const response = await fetch('https://localhost:3443/api/customer/login', {
+            const response = await fetch('/api/customer/login', {
                 method: 'POST',
-                headers: {
+                headers: { 
                     'Content-Type': 'application/json',
                     'Accept': 'application/json'
                 },
@@ -53,20 +28,19 @@ const CustomerLogin = ({ onLogin }) => {
             
             if (result.success) {
                 onLogin(result.user, result.token);
-                setErrors({});
             } else {
-                setErrors({ general: result.error });
+                setError(result.error || 'Login failed');
             }
         } catch (error) {
-            setErrors({ general: 'Login failed. Please try again.' });
+            setError('Cannot connect to server. Please try again.');
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="login-container">
-            <h2>Customer Portal Login</h2>
+        <div className="login-container customer-login">
+            <h2>Customer International Payments Login</h2>
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
                     <label>Email:</label>
@@ -74,11 +48,10 @@ const CustomerLogin = ({ onLogin }) => {
                         type="email"
                         name="email"
                         value={formData.email}
-                        onChange={handleInputChange}
+                        onChange={(e) => setFormData({...formData, email: e.target.value})}
                         required
-                        placeholder="customer@example.com"
+                        placeholder="customer@company.com"
                     />
-                    {errors.email && <span className="error">{errors.email}</span>}
                 </div>
                 
                 <div className="form-group">
@@ -87,21 +60,26 @@ const CustomerLogin = ({ onLogin }) => {
                         type="password"
                         name="password"
                         value={formData.password}
-                        onChange={handleInputChange}
+                        onChange={(e) => setFormData({...formData, password: e.target.value})}
                         required
-                        placeholder="Your password"
+                        placeholder="Your customer password"
                     />
-                    {errors.password && <span className="error">{errors.password}</span>}
                 </div>
                 
-                {errors.general && <div className="error general">{errors.general}</div>}
+                {error && <div className="error general">{error}</div>}
                 
                 <button type="submit" disabled={loading}>
                     {loading ? 'Logging in...' : 'Customer Login'}
                 </button>
                 
                 <div className="security-notice">
-                    <p>🔒 Secure Customer Portal • SSL Encrypted</p>
+                    <p>🔒 HTTPS SSL Encryption • Input Validation</p>
+                </div>
+                
+                <div className="demo-credentials">
+                    <p><strong>Demo Customer Credentials:</strong></p>
+                    <p>Email: customer@example.com</p>
+                    <p>Password: CustomerPass123!</p>
                 </div>
             </form>
         </div>

@@ -1,196 +1,180 @@
-import React, { useState } from 'react';
-import { ValidationPatterns, sanitizeInput } from '../utils/validation';
+import React, { useState, useEffect } from 'react';
 
 const CustomerDashboard = ({ user, onLogout }) => {
-    const [paymentData, setPaymentData] = useState({
-        recipientName: '',
-        recipientEmail: '',
-        iban: '',
-        swiftCode: '',
-        amount: '',
-        currency: 'USD',
-        purpose: ''
-    });
-    const [payments, setPayments] = useState([]);
-    const [errors, setErrors] = useState({});
-    const [loading, setLoading] = useState(false);
+    const [dashboardData, setDashboardData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [activeView, setActiveView] = useState('overview'); // 'overview', 'payments', 'history'
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        let sanitizedValue = value;
-        
-        switch (name) {
-            case 'recipientName':
-                sanitizedValue = sanitizeInput(value, ValidationPatterns.NAME_INPUT);
-                break;
-            case 'recipientEmail':
-                sanitizedValue = sanitizeInput(value, ValidationPatterns.EMAIL_INPUT);
-                break;
-            case 'iban':
-                sanitizedValue = sanitizeInput(value.toUpperCase().replace(/\s/g, ''), ValidationPatterns.IBAN_INPUT);
-                break;
-            case 'swiftCode':
-                sanitizedValue = sanitizeInput(value.toUpperCase(), ValidationPatterns.SWIFT_INPUT);
-                break;
-            case 'amount':
-                sanitizedValue = sanitizeInput(value, ValidationPatterns.AMOUNT_INPUT);
-                break;
-            default:
-                sanitizedValue = value;
-        }
-        
-        setPaymentData(prev => ({ ...prev, [name]: sanitizedValue }));
-        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
-    };
+    useEffect(() => {
+        fetchCustomerData();
+    }, []);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        
+    const fetchCustomerData = async () => {
         try {
-            const response = await fetch('https://localhost:3443/api/customer/payments', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                credentials: 'include',
-                body: JSON.stringify({
-                    ...paymentData,
-                    userId: user.id
-                })
+            const response = await fetch('/api/customer/dashboard', {
+                credentials: 'include'
             });
-            
-            const result = await response.json();
-            
-            if (result.success) {
-                setPayments(prev => [result.payment, ...prev]);
-                setPaymentData({
-                    recipientName: '',
-                    recipientEmail: '',
-                    iban: '',
-                    swiftCode: '',
-                    amount: '',
-                    currency: 'USD',
-                    purpose: ''
-                });
-                setErrors({});
-            } else {
-                setErrors({ general: result.error });
-            }
+            const data = await response.json();
+            setDashboardData(data);
         } catch (error) {
-            setErrors({ general: 'Payment failed. Please try again.' });
+            console.error('Error fetching customer data:', error);
         } finally {
             setLoading(false);
         }
     };
 
+    const renderOverview = () => (
+        <div className="dashboard-section">
+            <div className="customer-info card">
+                <h3>Account Overview</h3>
+                <div className="info-grid">
+                    <div className="info-item">
+                        <label>Company:</label>
+                        <span>{user?.company}</span>
+                    </div>
+                    <div className="info-item">
+                        <label>Customer ID:</label>
+                        <span>{user?.customerId}</span>
+                    </div>
+                    <div className="info-item">
+                        <label>Account Balance:</label>
+                        <span className="balance">${dashboardData?.customer?.accountBalance?.toLocaleString()}</span>
+                    </div>
+                    <div className="info-item">
+                        <label>Currency:</label>
+                        <span>{dashboardData?.customer?.currency}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="recent-payments card">
+                <h3>Recent Payments</h3>
+                {dashboardData?.recentPayments?.length > 0 ? (
+                    dashboardData.recentPayments.map(payment => (
+                        <div key={payment.id} className="payment-card">
+                            <div className="payment-info">
+                                <p><strong>Amount:</strong> {payment.amount} {payment.currency}</p>
+                                <p><strong>To:</strong> {payment.recipient}</p>
+                                <p><strong>Date:</strong> {payment.date}</p>
+                            </div>
+                            <span className={`status status-${payment.status}`}>{payment.status}</span>
+                        </div>
+                    ))
+                ) : (
+                    <p>No recent payments</p>
+                )}
+            </div>
+        </div>
+    );
+
+    const renderPaymentForm = () => (
+        <div className="dashboard-section">
+            <h3>Make New International Payment</h3>
+            <div className="payment-form card">
+                <div className="form-group">
+                    <label>Recipient Name:</label>
+                    <input type="text" placeholder="Enter recipient company name" />
+                </div>
+                <div className="form-group">
+                    <label>Recipient IBAN:</label>
+                    <input type="text" placeholder="GB29NWBK60161331926819" />
+                </div>
+                <div className="form-group">
+                    <label>SWIFT/BIC Code:</label>
+                    <input type="text" placeholder="NWBKGB2L" />
+                </div>
+                <div className="form-group">
+                    <label>Amount:</label>
+                    <input type="number" placeholder="1000.00" />
+                </div>
+                <div className="form-group">
+                    <label>Currency:</label>
+                    <select>
+                        <option>USD</option>
+                        <option>EUR</option>
+                        <option>GBP</option>
+                        <option>JPY</option>
+                    </select>
+                </div>
+                <div className="form-group">
+                    <label>Payment Description:</label>
+                    <textarea placeholder="Description for this payment"></textarea>
+                </div>
+                <button className="submit-payment-btn">Submit Payment</button>
+            </div>
+        </div>
+    );
+
+    const renderPaymentHistory = () => (
+        <div className="dashboard-section">
+            <h3>Payment History</h3>
+            <div className="payment-history card">
+                {dashboardData?.recentPayments?.length > 0 ? (
+                    <div className="payments-list">
+                        {dashboardData.recentPayments.map(payment => (
+                            <div key={payment.id} className="payment-record">
+                                <div className="payment-details">
+                                    <p><strong>Payment ID:</strong> {payment.id}</p>
+                                    <p><strong>Recipient:</strong> {payment.recipient}</p>
+                                    <p><strong>Amount:</strong> {payment.amount} {payment.currency}</p>
+                                    <p><strong>Date:</strong> {payment.date}</p>
+                                    <p><strong>Status:</strong> <span className={`status status-${payment.status}`}>{payment.status}</span></p>
+                                </div>
+                                <button className="details-btn">View Details</button>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p>No payment history available</p>
+                )}
+            </div>
+        </div>
+    );
+
+    if (loading) return <div className="loading">Loading customer dashboard...</div>;
+
     return (
         <div className="customer-dashboard">
             <header className="dashboard-header">
-                <h1>Customer International Payments</h1>
+                <div>
+                    <h1>Customer Payment Portal</h1>
+                    <p>Welcome back, {user?.name}</p>
+                </div>
                 <div className="user-info">
-                    <span>Welcome, {user.name}</span>
-                    <button onClick={onLogout}>Logout</button>
+                    <span>{user?.company} • {user?.customerId}</span>
+                    <button onClick={onLogout} className="logout-btn">Logout</button>
                 </div>
             </header>
 
-            <div className="payment-section">
-                <h2>Make International Payment</h2>
-                <form onSubmit={handleSubmit}>
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Recipient Name:</label>
-                            <input
-                                type="text"
-                                name="recipientName"
-                                value={paymentData.recipientName}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Recipient Email:</label>
-                            <input
-                                type="email"
-                                name="recipientEmail"
-                                value={paymentData.recipientEmail}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                    </div>
-                    
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>IBAN:</label>
-                            <input
-                                type="text"
-                                name="iban"
-                                value={paymentData.iban}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>SWIFT/BIC:</label>
-                            <input
-                                type="text"
-                                name="swiftCode"
-                                value={paymentData.swiftCode}
-                                onChange={handleInputChange}
-                                required
-                            />
-                        </div>
-                    </div>
-                    
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Amount:</label>
-                            <input
-                                type="number"
-                                name="amount"
-                                value={paymentData.amount}
-                                onChange={handleInputChange}
-                                step="0.01"
-                                min="0.01"
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Currency:</label>
-                            <select
-                                name="currency"
-                                value={paymentData.currency}
-                                onChange={handleInputChange}
-                            >
-                                <option value="USD">USD</option>
-                                <option value="EUR">EUR</option>
-                                <option value="GBP">GBP</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <button type="submit" disabled={loading}>
-                        {loading ? 'Processing...' : 'Send Payment'}
-                    </button>
-                </form>
-            </div>
+            <nav className="dashboard-nav">
+                <button 
+                    className={activeView === 'overview' ? 'nav-btn active' : 'nav-btn'}
+                    onClick={() => setActiveView('overview')}
+                >
+                    📊 Account Overview
+                </button>
+                <button 
+                    className={activeView === 'payments' ? 'nav-btn active' : 'nav-btn'}
+                    onClick={() => setActiveView('payments')}
+                >
+                    💸 Make Payment
+                </button>
+                <button 
+                    className={activeView === 'history' ? 'nav-btn active' : 'nav-btn'}
+                    onClick={() => setActiveView('history')}
+                >
+                    📋 Payment History
+                </button>
+                <button className="nav-btn">
+                    📞 Contact Support
+                </button>
+            </nav>
 
-            <div className="payment-history">
-                <h3>Payment History</h3>
-                {payments.length === 0 ? (
-                    <p>No payments yet.</p>
-                ) : (
-                    payments.map(payment => (
-                        <div key={payment.paymentId} className="payment-item">
-                            <p>Amount: {payment.currency} {payment.amount}</p>
-                            <p>To: {payment.recipientName}</p>
-                            <p>Status: {payment.status}</p>
-                        </div>
-                    ))
-                )}
-            </div>
+            <main className="dashboard-main">
+                {activeView === 'overview' && renderOverview()}
+                {activeView === 'payments' && renderPaymentForm()}
+                {activeView === 'history' && renderPaymentHistory()}
+            </main>
         </div>
     );
 };

@@ -6,10 +6,14 @@ async function generateHashes() {
     const passwords = {
         'SecureAdmin123!': await bcrypt.hash('SecureAdmin123!', 12),
         'FinanceSecure456!': await bcrypt.hash('FinanceSecure456!', 12),
-        'HrPayroll789!': await bcrypt.hash('HrPayroll789!', 12)
+        'HrPayroll789!': await bcrypt.hash('HrPayroll789!', 12),
+        'CustomerPass123!': await bcrypt.hash('CustomerPass123!', 12)
     };
 
     console.log('✅ COPY THESE HASHES TO YOUR server.js:\n');
+
+console.log(`        passwordHash: '${passwords['CustomerPass123!']}',`);
+    console.log('\n📋 Add this to your customers object in server.js');
     console.log("const employees = {");
     console.log("    'admin@company.com': {");
     console.log(`        passwordHash: '${passwords['SecureAdmin123!']}',`);

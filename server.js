@@ -85,6 +85,16 @@ const employees = {
         role: 'employee'
     }
 };
+// Add this with your other pre-hashed passwords
+const customers = {
+    'customer@example.com': {
+        passwordHash: '$2a$12$bsPsMWb09QxJ4paPHol1/ecCkKnEuT5yB7rqIK8Q/zkc/xGMLZopi', // This is the hash for 'CustomerPass123!'
+        name: 'John Smith',
+        customerId: 'CUST-001',
+        company: 'ABC Corporation',
+        accountType: 'business'
+    }
+};
 
 // Advanced Security Features
 const advancedSecurity = {
@@ -241,6 +251,181 @@ app.post('/api/employee/login', async (req, res) => {
         res.status(500).json({ 
             success: false, 
             error: 'Internal server error' 
+        });
+    }
+});
+// CUSTOMER LOGIN ROUTE
+app.post('/api/customer/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const clientIP = req.ip || req.connection.remoteAddress;
+
+        console.log('🔐 CUSTOMER LOGIN ATTEMPT:', email);
+        
+        // Input validation
+        if (!email || !validationPatterns.email.test(email)) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Invalid email format' 
+            });
+        }
+
+        if (!password) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Password is required' 
+            });
+        }
+
+        const customer = customers[email];
+        
+        if (customer) {
+            const isPasswordValid = await bcrypt.compare(password, customer.passwordHash);
+            
+            if (isPasswordValid) {
+                console.log(`✅ Customer login successful: ${email}`);
+                
+                res.json({
+                    success: true,
+                    token: `cust_secure_${Date.now()}`,
+                    user: {
+                        email: email,
+                        name: customer.name,
+                        customerId: customer.customerId,
+                        company: customer.company,
+                        accountType: customer.accountType,
+                        role: 'customer' // Important for frontend routing
+                    },
+                    security: {
+                        https: 'Encrypted connection',
+                        audit: 'Customer login logged'
+                    }
+                });
+            } else {
+                console.log(`❌ Customer login failed - invalid password: ${email}`);
+                res.status(401).json({ 
+                    success: false, 
+                    error: 'Invalid credentials' 
+                });
+            }
+        } else {
+            console.log(`❌ Customer not found: ${email}`);
+            res.status(401).json({ 
+                success: false, 
+                error: 'Customer account not found' 
+            });
+        }
+
+    } catch (error) {
+        console.error('Customer login error:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Login failed' 
+        });
+    }
+});
+
+// CUSTOMER DASHBOARD DATA
+app.get('/api/customer/dashboard', (req, res) => {
+    res.json({
+        success: true,
+        customer: {
+            id: 'CUST-001',
+            name: 'John Smith',
+            email: 'customer@example.com',
+            accountBalance: 12500.00,
+            currency: 'USD',
+            lastLogin: new Date().toISOString()
+        },
+        recentPayments: [
+            {
+                id: 'PAY-001',
+                amount: 1500.00,
+                currency: 'USD',
+                recipient: 'Supplier Co',
+                date: '2024-01-15',
+                status: 'completed'
+            },
+            {
+                id: 'PAY-002', 
+                amount: 2500.00,
+                currency: 'EUR',
+                recipient: 'Service Provider Ltd',
+                date: '2024-01-10',
+                status: 'completed'
+            }
+        ],
+        security: 'HTTPS encrypted customer data'
+    });
+});
+
+app.get('/api/customer/payments', (req, res) => {
+    res.json({
+        success: true,
+        payments: [
+            {
+                paymentId: 'PAY-001',
+                amount: 1500.00,
+                currency: 'USD',
+                recipient: 'Supplier Co',
+                date: '2024-01-15',
+                status: 'completed',
+                description: 'Monthly invoice payment'
+            },
+            {
+                paymentId: 'PAY-002',
+                amount: 2500.00, 
+                currency: 'EUR',
+                recipient: 'Service Provider Ltd',
+                date: '2024-01-10',
+                status: 'completed',
+                description: 'Service fees'
+            }
+        ]
+    });
+});
+
+
+
+// Customer login route
+app.post('/api/customer/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        // Basic validation
+        if (!email || !password) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Email and password required' 
+            });
+        }
+
+        const customer = customers[email];
+        
+        if (customer && await bcrypt.compare(password, customer.passwordHash)) {
+            res.json({
+                success: true,
+                token: `cust_secure_${Date.now()}`,
+                user: {
+                    email: email,
+                    name: customer.name,
+                    customerId: customer.customerId,
+                    company: customer.company,
+                    accountType: customer.accountType,
+                    role: 'customer' // Important for frontend routing
+                }
+            });
+        } else {
+            res.status(401).json({ 
+                success: false, 
+                error: 'Invalid customer credentials' 
+            });
+        }
+    } catch (error) {
+        console.error('Customer login error:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Login failed' 
         });
     }
 });

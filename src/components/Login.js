@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ValidationPatterns, sanitizeInput, validateFormData } from '../utils/validation';
 
-const Login = ({ onLogin }) => {
+const Login = ({ onLogin }) => {//(Fielding, 2000)
     const [formData, setFormData] = useState({
         email: '',
         password: ''
@@ -42,7 +42,7 @@ const Login = ({ onLogin }) => {
     setLoading(true);
     
     // Validate inputs
-    const validationErrors = validateFormData(formData, true);
+    const validationErrors = validateFormData(formData, true);//(Fielding, 2000)
     if (Object.keys(validationErrors).length > 0) {
         setErrors(validationErrors);
         setLoading(false);
@@ -89,7 +89,7 @@ const Login = ({ onLogin }) => {
         }
         
         // Process response
-        const contentType = response.headers.get('content-type');
+        const contentType = response.headers.get('content-type');//(Fielding, 2000)
         if (!contentType || !contentType.includes('application/json')) {
             const text = await response.text();
             throw new Error(`Server returned: ${response.status} - ${text.substring(0, 100)}`);

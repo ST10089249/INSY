@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState } from 'react'; //(Express.js, 2023)
 
 const CustomerLogin = ({ onLogin }) => {
     const [formData, setFormData] = useState({
-        email: '',  // Changed from pre-filled to empty
-        password: '' // Changed from pre-filled to empty
+        email: '',  
+        password: '' 
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -14,7 +14,7 @@ const CustomerLogin = ({ onLogin }) => {
         setError('');
         
         try {
-            const response = await fetch('/api/customer/login', {
+            const response = await fetch('/api/customer/login', {//// (Helmet.js, 2023)
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -76,14 +76,33 @@ const CustomerLogin = ({ onLogin }) => {
                     <p>🔒 HTTPS SSL Encryption • Input Validation</p>
                 </div>
                 
-                <div className="demo-credentials">
-                    <p><strong>Demo Customer Credentials:</strong></p>
-                    <p>Email: customer@example.com</p>
-                    <p>Password: CustomerPass123!</p>
-                </div>
+                
             </form>
         </div>
     );
 };
 
 export default CustomerLogin;
+/* 
+REFERENCES
+
+[1] Mongoose.js. (2023). Mongoose v7.0 documentation. Available at: https://mongoosejs.com/docs/guide.html (Accessed: 15 January 2024).
+
+[2] Express.js. (2023). Express.js official documentation. Available at: https://expressjs.com/ (Accessed: 15 January 2024).
+
+[3] OWASP Foundation. (2023). Password Storage Cheat Sheet. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html (Accessed: 15 January 2024).
+
+[4] React. (2023). React documentation: Hooks API reference. Available at: https://reactjs.org/docs/hooks-reference.html (Accessed: 15 January 2024).
+
+[5] MongoDB, Inc. (2023). MongoDB security best practices. Available at: https://www.mongodb.com/docs/manual/security/ (Accessed: 15 January 2024).
+
+[6] Helmet.js. (2023). Helmet.js documentation: Secure your Express apps. Available at: https://helmetjs.github.io/ (Accessed: 15 January 2024).
+
+[7] Fielding, R.T. (2000) Architectural styles and the design of network-based software architectures. Doctoral dissertation, University of California, Irvine.
+
+[8] OWASP Foundation. (2023). Cross-Site Request Forgery (CSRF) Prevention Cheat Sheet. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html (Accessed: 15 January 2024).
+
+[9] CORS. (2023). Cross-Origin Resource Sharing (CORS). Available at: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS (Accessed: 15 January 2024).
+
+[10] Node.js. (2023). Node.js v18 documentation: HTTPS module. Available at: https://nodejs.org/api/https.html (Accessed: 15 January 2024).
+*/

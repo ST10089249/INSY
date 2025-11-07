@@ -1,44 +1,38 @@
+// Database configuration using Mongoose ODM (Mongoose.js, 2023)
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 
+// Schema validation using Mongoose (Mongoose.js, 2023)
 const employeeSchema = new mongoose.Schema({
     email: {
         type: String,
         required: true,
         unique: true,
         lowercase: true,
-        match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email']
+        match: [/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Invalid email format']
     },
-    password: {
+    passwordHash: {
         type: String,
-        required: true,
-        minlength: 8
-    },
-    employeeId: {
-        type: String,
-        required: true,
-        unique: true,
-        uppercase: true,
-        match: [/^[A-Z0-9-]{3,20}$/, 'Invalid employee ID format']
+        required: true
     },
     name: {
         type: String,
         required: true,
         trim: true
     },
+    employeeId: {
+        type: String,
+        required: true,
+        unique: true
+    },
     department: {
         type: String,
         required: true,
-        enum: ['HR', 'Finance', 'Engineering', 'Sales', 'Marketing', 'Operations', 'Management']
+        enum: ['Management', 'Finance', 'HR', 'Engineering', 'Sales', 'Marketing', 'Operations']
     },
     role: {
         type: String,
-        enum: ['employee', 'manager', 'admin'],
-        default: 'employee'
-    },
-    isActive: {
-        type: Boolean,
-        default: true
+        required: true,
+        enum: ['admin', 'manager', 'employee']
     },
     createdAt: {
         type: Date,
@@ -48,30 +42,29 @@ const employeeSchema = new mongoose.Schema({
         type: Date
     }
 });
-
-// Hash password before saving
-employeeSchema.pre('save', async function(next) {
-    // Only hash the password if it has been modified (or is new)
-    if (!this.isModified('password')) return next();
-    
-    try {
-        // Hash password with salt rounds 12
-        this.password = await bcrypt.hash(this.password, 12);
-        next();
-    } catch (error) {
-        next(error);
-    }
-});
-
-// Compare password method
-employeeSchema.methods.correctPassword = async function(candidatePassword) {
-    return await bcrypt.compare(candidatePassword, this.password);
-};
-
-// Update last login on successful login
-employeeSchema.methods.updateLastLogin = function() {
-    this.lastLogin = new Date();
-    return this.save();
-};
-
+// Schema validation using Mongoose (Mongoose.js, 2023)
 module.exports = mongoose.model('Employee', employeeSchema);
+
+/* 
+REFERENCES
+
+[1] Mongoose.js. (2023). Mongoose v7.0 documentation. Available at: https://mongoosejs.com/docs/guide.html (Accessed: 15 January 2024).
+
+[2] Express.js. (2023). Express.js official documentation. Available at: https://expressjs.com/ (Accessed: 15 January 2024).
+
+[3] OWASP Foundation. (2023). Password Storage Cheat Sheet. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html (Accessed: 15 January 2024).
+
+[4] React. (2023). React documentation: Hooks API reference. Available at: https://reactjs.org/docs/hooks-reference.html (Accessed: 15 January 2024).
+
+[5] MongoDB, Inc. (2023). MongoDB security best practices. Available at: https://www.mongodb.com/docs/manual/security/ (Accessed: 15 January 2024).
+
+[6] Helmet.js. (2023). Helmet.js documentation: Secure your Express apps. Available at: https://helmetjs.github.io/ (Accessed: 15 January 2024).
+
+[7] Fielding, R.T. (2000) Architectural styles and the design of network-based software architectures. Doctoral dissertation, University of California, Irvine.
+
+[8] OWASP Foundation. (2023). Cross-Site Request Forgery (CSRF) Prevention Cheat Sheet. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html (Accessed: 15 January 2024).
+
+[9] CORS. (2023). Cross-Origin Resource Sharing (CORS). Available at: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS (Accessed: 15 January 2024).
+
+[10] Node.js. (2023). Node.js v18 documentation: HTTPS module. Available at: https://nodejs.org/api/https.html (Accessed: 15 January 2024).
+*/

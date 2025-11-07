@@ -1,7 +1,6 @@
 {
   "name": "international-payments-portal",
   "proxy": "https://localhost:3443",
-  
   "version": "1.0.0",
   "description": "Employee International Payments Portal",
   "private": true,
@@ -11,14 +10,14 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-     "dev:backend": "node server.js",
+    "dev:backend": "node server.js",
+    "seed": "node backend/seedDatabase.js",
+    "dev": "node server.js",
     "seed:employees": "node scripts/seedEmployees.js",
-
     "test:ci": "npm audit --audit-level=high && npm test -- --coverage --watchAll=false",
     "ci:local": "npm run test:ci && npm run seed:employees"
   },
   "dependencies": {
-    
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
@@ -31,7 +30,8 @@
     "express-rate-limit": "^6.11.2",
     "helmet": "^7.2.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^7.5.0",
+    "mongodb": "^7.0.0",
+    "mongoose": "^7.8.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-scripts": "5.0.1",

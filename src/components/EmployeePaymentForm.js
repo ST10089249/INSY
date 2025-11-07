@@ -13,6 +13,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
         recipientSwift: '',
         description: ''
     });
+
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
 
@@ -22,7 +23,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         let sanitizedValue = value;
-        
+
         switch (name) {
             case 'employeeId':
                 sanitizedValue = sanitizeInput(value, /^[A-Z0-9-]*$/);
@@ -45,43 +46,45 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
             default:
                 sanitizedValue = sanitizeInput(value, /^.*$/);
         }
-        
-        setPaymentData(prev => ({
-            ...prev,
-            [name]: sanitizedValue
-        }));
-        
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
+
+        setPaymentData(prev => ({ ...prev, [name]: sanitizedValue }));
+
+        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        
+
         const validationErrors = validateFormData(paymentData);
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
             setLoading(false);
             return;
         }
-        
+
         try {
-            const response = await fetch('https://localhost:5000/api/employee/payments/process', {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                setErrors({ general: 'You must be logged in to process payments.' });
+                setLoading(false);
+                return;
+            }
+
+            const response = await fetch('http://localhost:5000/api/employee/payments/process', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify(paymentData)
             });
-            
+
             const result = await response.json();
-            
+
             if (result.success) {
                 onSubmitPayment(result);
+                alert(`✅ Payment processed by employee ID: ${result.processedBy}`);
                 setPaymentData({
                     employeeId: '',
                     department: '',
@@ -95,9 +98,10 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                 });
                 setErrors({});
             } else {
-                setErrors({ general: result.error });
+                setErrors({ general: result.message || 'Payment failed. Please try again.' });
             }
-        } catch (error) {
+        } catch (err) {
+            console.error('Error processing payment:', err);
             setErrors({ general: 'Payment processing failed. Please try again.' });
         } finally {
             setLoading(false);
@@ -121,7 +125,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         />
                         {errors.employeeId && <span className="error">{errors.employeeId}</span>}
                     </div>
-                    
+
                     <div className="form-group">
                         <label>Department:</label>
                         <select
@@ -137,7 +141,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         </select>
                     </div>
                 </div>
-                
+
                 <div className="form-row">
                     <div className="form-group">
                         <label>Payment Type:</label>
@@ -154,7 +158,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                             ))}
                         </select>
                     </div>
-                    
+
                     <div className="form-group">
                         <label>Amount:</label>
                         <input
@@ -170,7 +174,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         {errors.amount && <span className="error">{errors.amount}</span>}
                     </div>
                 </div>
-                
+
                 <div className="form-group">
                     <label>Recipient Name:</label>
                     <input
@@ -183,7 +187,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                     />
                     {errors.recipientName && <span className="error">{errors.recipientName}</span>}
                 </div>
-                
+
                 <div className="form-row">
                     <div className="form-group">
                         <label>IBAN:</label>
@@ -197,7 +201,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         />
                         {errors.recipientIban && <span className="error">{errors.recipientIban}</span>}
                     </div>
-                    
+
                     <div className="form-group">
                         <label>SWIFT/BIC:</label>
                         <input
@@ -211,7 +215,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         {errors.recipientSwift && <span className="error">{errors.recipientSwift}</span>}
                     </div>
                 </div>
-                
+
                 <div className="form-group">
                     <label>Payment Description:</label>
                     <textarea
@@ -224,13 +228,13 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                     />
                     {errors.description && <span className="error">{errors.description}</span>}
                 </div>
-                
+
                 {errors.general && <div className="error general">{errors.general}</div>}
-                
+
                 <button type="submit" disabled={loading}>
                     {loading ? 'Processing Employee Payment...' : 'Process Employee Payment'}
                 </button>
-                
+
                 <div className="security-notice">
                     <p>🔒 Internal Employee System • SSL Encrypted • Audit Logged</p>
                 </div>
@@ -240,3 +244,4 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
 };
 
 export default EmployeePaymentForm;
+

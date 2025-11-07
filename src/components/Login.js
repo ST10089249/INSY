@@ -12,68 +12,67 @@ const Login = ({ onLogin }) => {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         let sanitizedValue = value;
-        
+
         // Apply whitelisting based on field type
         switch (name) {
             case 'email':
                 sanitizedValue = sanitizeInput(value, ValidationPatterns.EMAIL_INPUT);
                 break;
             case 'password':
-                // Don't sanitize password input for display, but validate on submit
-                sanitizedValue = value;
+                sanitizedValue = value; // Don't sanitize passwords for display
                 break;
             default:
                 sanitizedValue = sanitizeInput(value, /^.*$/);
         }
-        
-        setFormData(prev => ({
-            ...prev,
-            [name]: sanitizedValue
-        }));
-        
-        // Clear errors when user types
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
+
+        setFormData(prev => ({ ...prev, [name]: sanitizedValue }));
+
+        // Clear errors as user types
+        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        
-        // Validate inputs
+
+        // Validate form fields
         const validationErrors = validateFormData(formData);
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
             setLoading(false);
             return;
         }
-        
+
         try {
-            // MOCK API - works without backend
-            console.log('Login attempt:', formData.email);
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Simulate successful login
-            const mockResult = {
-                success: true,
-                user: { 
-                    email: formData.email, 
-                    name: 'Demo User'
+            const response = await fetch('http://localhost:5000/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
                 },
-                token: 'mock_jwt_token'
-            };
-            
-            if (mockResult.success) {
-                console.log('Login successful');
-                onLogin(mockResult.user);
+                body: JSON.stringify({
+                    email: formData.email,
+                    password: formData.password
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // Store JWT for future authenticated requests
+                localStorage.setItem('token', result.token);
+
+                // Pass employee info to parent
+                onLogin(result.employee);
+
                 setErrors({});
+                alert(`✅ Welcome, ${result.employee.name}`);
             } else {
-                setErrors({ general: 'Invalid credentials' });
+                setErrors({ general: result.message || 'Invalid credentials' });
             }
         } catch (error) {
-            console.log('Login error:', error);
-            setErrors({ general: 'Login failed. Please try again.' });
+            console.error('Login error:', error);
+            setErrors({ general: 'Cannot connect to server. Please ensure backend is running.' });
         } finally {
             setLoading(false);
         }
@@ -95,7 +94,7 @@ const Login = ({ onLogin }) => {
                     />
                     {errors.email && <span className="error">{errors.email}</span>}
                 </div>
-                
+
                 <div className="form-group">
                     <label>Password:</label>
                     <input
@@ -108,13 +107,13 @@ const Login = ({ onLogin }) => {
                     />
                     {errors.password && <span className="error">{errors.password}</span>}
                 </div>
-                
+
                 {errors.general && <div className="error general">{errors.general}</div>}
-                
+
                 <button type="submit" disabled={loading}>
                     {loading ? 'Logging in...' : 'Login'}
                 </button>
-                
+
                 <div className="security-notice">
                     <p>🔒 All data is encrypted and transmitted securely over SSL</p>
                 </div>

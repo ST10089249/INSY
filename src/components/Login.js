@@ -38,50 +38,82 @@ const Login = ({ onLogin }) => {
     };
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
+    e.preventDefault();
+    setLoading(true);
+    
+    // Validate inputs
+    const validationErrors = validateFormData(formData, true);
+    if (Object.keys(validationErrors).length > 0) {
+        setErrors(validationErrors);
+        setLoading(false);
+        return;
+    }
+    
+    try {
+        // Try multiple approaches
+        let response;
+        let lastError;
         
-        // Validate inputs
-        const validationErrors = validateFormData(formData);
-        if (Object.keys(validationErrors).length > 0) {
-            setErrors(validationErrors);
-            setLoading(false);
-            return;
-        }
-        
+        // Approach 1: Try direct HTTPS
         try {
-            // MOCK API - works without backend
-            console.log('Login attempt:', formData.email);
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Simulate successful login
-            const mockResult = {
-                success: true,
-                user: { 
-                    email: formData.email, 
-                    name: 'Demo User'
+            console.log('🔄 Attempting direct HTTPS...');
+            response = await fetch('https://localhost:3443/api/employee/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
                 },
-                token: 'mock_jwt_token'
-            };
-            
-            if (mockResult.success) {
-                console.log('Login successful');
-                onLogin(mockResult.user);
-                setErrors({});
-            } else {
-                setErrors({ general: 'Invalid credentials' });
-            }
+                credentials: 'include',
+                body: JSON.stringify({
+                    email: formData.email,
+                    password: formData.password
+                })
+            });
         } catch (error) {
-            console.log('Login error:', error);
-            setErrors({ general: 'Login failed. Please try again.' });
-        } finally {
-            setLoading(false);
+            console.log('❌ HTTPS failed, trying HTTP...');
+            lastError = error;
+            
+            // Approach 2: Fallback to HTTP for development
+            response = await fetch('http://localhost:3443/api/employee/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    email: formData.email,
+                    password: formData.password
+                })
+            });
         }
-    };
+        
+        // Process response
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            const text = await response.text();
+            throw new Error(`Server returned: ${response.status} - ${text.substring(0, 100)}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            onLogin(result.user, result.token);
+            setErrors({});
+        } else {
+            setErrors({ general: result.error });
+        }
+    } catch (error) {
+        console.error('❌ All login attempts failed:', error);
+        setErrors({ general: `Connection failed: ${error.message}. Please ensure backend is running.` });
+    } finally {
+        setLoading(false);
+    }
+};
 
     return (
         <div className="login-container">
-            <h2>Secure International Payments Login</h2>
+            <h2>Employee International Payments Login</h2>
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
                     <label>Email:</label>
@@ -91,7 +123,7 @@ const Login = ({ onLogin }) => {
                         value={formData.email}
                         onChange={handleInputChange}
                         required
-                        placeholder="your.email@example.com"
+                        placeholder="employee@company.com"
                     />
                     {errors.email && <span className="error">{errors.email}</span>}
                 </div>
@@ -104,7 +136,7 @@ const Login = ({ onLogin }) => {
                         value={formData.password}
                         onChange={handleInputChange}
                         required
-                        placeholder="At least 8 characters with uppercase, lowercase, number, and special character"
+                        placeholder="Your employee password"
                     />
                     {errors.password && <span className="error">{errors.password}</span>}
                 </div>
@@ -112,11 +144,11 @@ const Login = ({ onLogin }) => {
                 {errors.general && <div className="error general">{errors.general}</div>}
                 
                 <button type="submit" disabled={loading}>
-                    {loading ? 'Logging in...' : 'Login'}
+                    {loading ? 'Logging in...' : 'Employee Login'}
                 </button>
                 
                 <div className="security-notice">
-                    <p>🔒 All data is encrypted and transmitted securely over SSL</p>
+                    <p>🔒 HTTPS SSL Encryption • Input Validation</p>
                 </div>
             </form>
         </div>
@@ -124,7 +156,6 @@ const Login = ({ onLogin }) => {
 };
 
 export default Login;
-
 
 //Reference
 //API Testing (n.d.). What Is API Testing? | Types & Best Practices. [online] Postman API Platform. Available at: https://www.postman.com/api-platform/api-testing/.

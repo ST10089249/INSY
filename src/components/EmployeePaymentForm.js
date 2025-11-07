@@ -15,6 +15,28 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
     });
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
+    const [realTimeErrors, setRealTimeErrors] = useState({}); // MOVED INSIDE COMPONENT
+
+    // Define validation functions INSIDE the component
+    const isValidEmail = (email) => {
+        return ValidationPatterns.EMAIL.test(email);
+    };
+
+    const isValidIBAN = (iban) => {
+        return ValidationPatterns.IBAN.test(iban.replace(/\s/g, ''));
+    };
+
+    // Real-time validation function
+    const validateField = (name, value) => {
+        const errors = {};
+        if (name === 'email' && !isValidEmail(value)) {
+            errors.email = 'Invalid email format';
+        }
+        if (name === 'iban' && !isValidIBAN(value)) {
+            errors.iban = 'Invalid IBAN format';
+        }
+        setRealTimeErrors(errors);
+    };
 
     const departments = ['HR', 'Finance', 'Engineering', 'Sales', 'Marketing', 'Operations'];
     const paymentTypes = ['salary', 'bonus', 'expense', 'advance', 'other'];
@@ -51,6 +73,10 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
             [name]: sanitizedValue
         }));
         
+        // Real-time validation
+        validateField(name, sanitizedValue);
+        
+        // Clear errors when user types
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: '' }));
         }
@@ -60,6 +86,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
         e.preventDefault();
         setLoading(true);
         
+        // Validate inputs
         const validationErrors = validateFormData(paymentData);
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
@@ -68,19 +95,23 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
         }
         
         try {
-            const response = await fetch('https://localhost:5000/api/employee/payments/process', {
+            const csrfToken = localStorage.getItem('csrfToken');
+            
+            const response = await fetch('https://localhost:3443/api/employee/payments/process', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'X-CSRF-Token': csrfToken || ''
                 },
+                credentials: 'include',
                 body: JSON.stringify(paymentData)
             });
             
             const result = await response.json();
             
             if (result.success) {
+                console.log('✅ Payment processed with CSRF protection');
                 onSubmitPayment(result);
                 setPaymentData({
                     employeeId: '',
@@ -94,10 +125,12 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                     description: ''
                 });
                 setErrors({});
+                setRealTimeErrors({});
             } else {
                 setErrors({ general: result.error });
             }
         } catch (error) {
+            console.error('Payment error:', error);
             setErrors({ general: 'Payment processing failed. Please try again.' });
         } finally {
             setLoading(false);
@@ -120,6 +153,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                             placeholder="EMP-001"
                         />
                         {errors.employeeId && <span className="error">{errors.employeeId}</span>}
+                        {realTimeErrors.employeeId && <span className="error real-time">{realTimeErrors.employeeId}</span>}
                     </div>
                     
                     <div className="form-group">
@@ -168,6 +202,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                             placeholder="0.00"
                         />
                         {errors.amount && <span className="error">{errors.amount}</span>}
+                        {realTimeErrors.amount && <span className="error real-time">{realTimeErrors.amount}</span>}
                     </div>
                 </div>
                 
@@ -182,6 +217,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         placeholder="Employee Full Name"
                     />
                     {errors.recipientName && <span className="error">{errors.recipientName}</span>}
+                    {realTimeErrors.recipientName && <span className="error real-time">{realTimeErrors.recipientName}</span>}
                 </div>
                 
                 <div className="form-row">
@@ -196,6 +232,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                             required
                         />
                         {errors.recipientIban && <span className="error">{errors.recipientIban}</span>}
+                        {realTimeErrors.recipientIban && <span className="error real-time">{realTimeErrors.recipientIban}</span>}
                     </div>
                     
                     <div className="form-group">
@@ -209,6 +246,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                             required
                         />
                         {errors.recipientSwift && <span className="error">{errors.recipientSwift}</span>}
+                        {realTimeErrors.recipientSwift && <span className="error real-time">{realTimeErrors.recipientSwift}</span>}
                     </div>
                 </div>
                 
@@ -223,6 +261,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                         rows="3"
                     />
                     {errors.description && <span className="error">{errors.description}</span>}
+                    {realTimeErrors.description && <span className="error real-time">{realTimeErrors.description}</span>}
                 </div>
                 
                 {errors.general && <div className="error general">{errors.general}</div>}
@@ -232,7 +271,7 @@ const EmployeePaymentForm = ({ onSubmitPayment }) => {
                 </button>
                 
                 <div className="security-notice">
-                    <p>🔒 Internal Employee System • SSL Encrypted • Audit Logged</p>
+                    <p>🔒 HTTPS SSL • CSRF Protection • Real-time Input Validation • XSS Protection</p>
                 </div>
             </form>
         </div>

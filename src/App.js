@@ -7,15 +7,17 @@ import './App.css';
 function App() {
     const [user, setUser] = useState(null);
     const [payments, setPayments] = useState([]);
-    const [currentView, setCurrentView] = useState('payments');
+    const [currentView, setCurrentView] = useState('login');
 
     useEffect(() => {
-        const token = localStorage.getItem('employee_token');
-        const userData = localStorage.getItem('employee_user');
-        const savedPayments = localStorage.getItem('employee_payments');
+        // Check if user is already logged in
+        const token = localStorage.getItem('token');
+        const userData = localStorage.getItem('user');
+        const savedPayments = localStorage.getItem('payments');
         
         if (token && userData) {
             setUser(JSON.parse(userData));
+            setCurrentView('payments');
         }
         
         if (savedPayments) {
@@ -23,22 +25,24 @@ function App() {
         }
     }, []);
 
-    const handleLogin = (userData) => {
+    const handleLogin = (userData, token) => {
         setUser(userData);
-        localStorage.setItem('employee_token', 'mock_jwt_token');
-        localStorage.setItem('employee_user', JSON.stringify(userData));
+        localStorage.setItem('token', token || 'demo_token');
+        localStorage.setItem('user', JSON.stringify(userData));
+        setCurrentView('payments');
     };
 
     const handleLogout = () => {
         setUser(null);
-        localStorage.removeItem('employee_token');
-        localStorage.removeItem('employee_user');
+        setCurrentView('login');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
     };
 
     const handlePaymentSubmit = (paymentResult) => {
         const newPayments = [paymentResult, ...payments];
         setPayments(newPayments);
-        localStorage.setItem('employee_payments', JSON.stringify(newPayments));
+        localStorage.setItem('payments', JSON.stringify(newPayments));
     };
 
     return (
@@ -47,7 +51,7 @@ function App() {
                 <h1>🏢 Employee Payments Portal</h1>
                 {user && (
                     <div className="user-info">
-                        <span>Welcome, {user.email} (Employee)</span>
+                        <span>Welcome, {user.email} ({user.role})</span>
                         <div className="nav-buttons">
                             <button onClick={() => setCurrentView('payments')}>New Payment</button>
                             <button onClick={() => setCurrentView('history')}>Payment History</button>
@@ -70,13 +74,13 @@ function App() {
             
             <footer className="app-footer">
                 <p>Employee International Payments Portal &copy; 2024 | Internal Use Only | SSL Encrypted</p>
+                <p><small>🔒 CSRF Protected • Input Validation • Password Hashing</small></p>
             </footer>
         </div>
     );
 }
 
 export default App;
-
 //Reference
 //API Testing (n.d.). What Is API Testing? | Types & Best Practices. [online] Postman API Platform. Available at: https://www.postman.com/api-platform/api-testing/.
 //Bcrypt (n.d.). Bcrypt-Generator.com - Online Bcrypt Hash Generator & Checker. [online] bcrypt-generator.com. Available at: https://bcrypt-generator.com/.

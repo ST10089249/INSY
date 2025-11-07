@@ -1,59 +1,56 @@
 version: 2.1
 
-orbs:
-  sonarcloud: sonarsource/sonarcloud@1.0.3
-  node: circleci/node@5.1.0
-
 jobs:
-  test-and-scan:
-    working_directory: ~/project
+  test:
     docker:
-      - image: cimg/node:18.17.0
-        environment:
-          MONGODB_URI: mongodb://localhost:27017/employee_payments_test
-      - image: cimg/mongo:6.0
+      - image: cimg/node:18.17
+      - image: mongo:4.4
     steps:
       - checkout
-      
-      - node/install-packages:
-          pkg-manager: npm
-          
       - run:
-          name: Run security audit
-          command: |
-            npm audit --audit-level=high
-            cd frontend && npm audit --audit-level=high
-            cd ../backend && npm audit --audit-level=high
-          
+          name: Install dependencies
+          command: npm install
       - run:
-          name: Run backend tests
-          command: |
-            cd backend
-            npm test
-          
+          name: Security audit
+          command: npm audit --audit-level=high
       - run:
-          name: Run frontend tests
-          command: |
-            cd frontend
-            npm test -- --coverage --watchAll=false
-          
+          name: Run tests
+          command: npm run test:ci
       - run:
-          name: Build frontend
-          command: |
-            cd frontend
-            npm run build
-          
+          name: Build application
+          command: npm run build
       - run:
           name: Seed test data
+          command: npm run seed:employees
+      - store_artifacts:
+          path: coverage
+          destination: coverage
+
+  sonarqube:
+    docker:
+      - image: cimg/node:18.17
+    steps:
+      - checkout
+      - run:
+          name: Install SonarScanner
           command: |
-            cd backend
-            MONGODB_URI=mongodb://localhost:27017/employee_payments_test node ../scripts/seedEmployees.js
-          
-      - sonarcloud/scan:
-          quality-gate: true
+            curl -sSLo $HOME/sonar-scanner.zip https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-4.8.0.2856.zip
+            unzip -o $HOME/sonar-scanner.zip -d $HOME/
+      - run:
+          name: Run SonarQube Analysis
+          command: |
+            $HOME/sonar-scanner-4.8.0.2856/bin/sonar-scanner \
+              -Dsonar.projectKey=employee-payments-portal \
+              -Dsonar.sources=. \
+              -Dsonar.host.url=$SONAR_HOST_URL \
+              -Dsonar.login=$SONAR_TOKEN
 
 workflows:
-  main:
+  version: 2
+  test-and-scan:
     jobs:
-      - test-and-scan:
-          context: SonarCloud
+      - test
+      - sonarqube:
+          requires:
+            - test
+          context: sonar-cloud

@@ -1,43 +1,45 @@
 import React, { useState } from 'react';
 import { ValidationPatterns, sanitizeInput, validateFormData } from '../utils/validation';
-//(Wise, 2025)
+
 const PaymentForm = ({ onSubmitPayment }) => {
     const [paymentData, setPaymentData] = useState({
-        recipientName: '',
-        recipientEmail: '',
-        iban: '',
-        swiftCode: '',
+        employeeId: '',
+        department: '',
+        paymentType: 'salary',
         amount: '',
         currency: 'USD',
-        purpose: ''
+        recipientName: '',
+        recipientIban: '',
+        recipientSwift: '',
+        description: ''
     });
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
+
+    const departments = ['HR', 'Finance', 'Engineering', 'Sales', 'Marketing', 'Operations'];
+    const paymentTypes = ['salary', 'bonus', 'expense', 'advance', 'other'];
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         let sanitizedValue = value;
         
         switch (name) {
+            case 'employeeId':
+                sanitizedValue = sanitizeInput(value, /^[A-Z0-9-]*$/);
+                break;
             case 'recipientName':
                 sanitizedValue = sanitizeInput(value, ValidationPatterns.NAME_INPUT);
                 break;
-            case 'recipientEmail':
-                sanitizedValue = sanitizeInput(value, ValidationPatterns.EMAIL_INPUT);
-                break;
-            case 'iban':
+            case 'recipientIban':
                 sanitizedValue = sanitizeInput(value.toUpperCase().replace(/\s/g, ''), ValidationPatterns.IBAN_INPUT);
                 break;
-            case 'swiftCode':
+            case 'recipientSwift':
                 sanitizedValue = sanitizeInput(value.toUpperCase(), ValidationPatterns.SWIFT_INPUT);
                 break;
             case 'amount':
                 sanitizedValue = sanitizeInput(value, ValidationPatterns.AMOUNT_INPUT);
                 break;
-            case 'currency':
-                sanitizedValue = sanitizeInput(value, ValidationPatterns.CURRENCY);
-                break;
-            case 'purpose':
+            case 'description':
                 sanitizedValue = sanitizeInput(value, /^[a-zA-Z0-9\s.,\-']{0,255}$/);
                 break;
             default:
@@ -59,6 +61,7 @@ const PaymentForm = ({ onSubmitPayment }) => {
         e.preventDefault();
         setLoading(true);
         
+        // Validate inputs
         const validationErrors = validateFormData(paymentData);
         if (Object.keys(validationErrors).length > 0) {
             setErrors(validationErrors);
@@ -67,33 +70,41 @@ const PaymentForm = ({ onSubmitPayment }) => {
         }
         
         try {
-            const response = await fetch('http://localhost:5000/api/payments/process', {
+            const csrfToken = localStorage.getItem('csrfToken');
+            
+            const response = await fetch('https://localhost:3443/api/employee/payments/process', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-CSRF-Token': csrfToken || '' // Include CSRF token
                 },
+                credentials: 'include',
                 body: JSON.stringify(paymentData)
             });
             
             const result = await response.json();
             
             if (result.success) {
+                console.log('✅ Payment processed with CSRF protection');
                 onSubmitPayment(result);
                 setPaymentData({
-                    recipientName: '',
-                    recipientEmail: '',
-                    iban: '',
-                    swiftCode: '',
+                    employeeId: '',
+                    department: '',
+                    paymentType: 'salary',
                     amount: '',
                     currency: 'USD',
-                    purpose: ''
+                    recipientName: '',
+                    recipientIban: '',
+                    recipientSwift: '',
+                    description: ''
                 });
                 setErrors({});
             } else {
                 setErrors({ general: result.error });
             }
         } catch (error) {
+            console.error('Payment error:', error);
             setErrors({ general: 'Payment processing failed. Please try again.' });
         } finally {
             setLoading(false);
@@ -102,65 +113,55 @@ const PaymentForm = ({ onSubmitPayment }) => {
 
     return (
         <div className="payment-form">
-            <h2>International Payment</h2>
+            <h2>Employee Payment Processing</h2>
             <form onSubmit={handleSubmit}>
                 <div className="form-row">
                     <div className="form-group">
-                        <label>Recipient Name:</label>
+                        <label>Employee ID:</label>
                         <input
                             type="text"
-                            name="recipientName"
-                            value={paymentData.recipientName}
+                            name="employeeId"
+                            value={paymentData.employeeId}
                             onChange={handleInputChange}
                             required
-                            placeholder="John Smith"
+                            placeholder="EMP-001"
                         />
-                        {errors.recipientName && <span className="error">{errors.recipientName}</span>}
+                        {errors.employeeId && <span className="error">{errors.employeeId}</span>}
                     </div>
                     
                     <div className="form-group">
-                        <label>Recipient Email:</label>
-                        <input
-                            type="email"
-                            name="recipientEmail"
-                            value={paymentData.recipientEmail}
+                        <label>Department:</label>
+                        <select
+                            name="department"
+                            value={paymentData.department}
                             onChange={handleInputChange}
                             required
-                            placeholder="recipient@example.com"
-                        />
-                        {errors.recipientEmail && <span className="error">{errors.recipientEmail}</span>}
+                        >
+                            <option value="">Select Department</option>
+                            {departments.map(dept => (
+                                <option key={dept} value={dept}>{dept}</option>
+                            ))}
+                        </select>
                     </div>
                 </div>
                 
                 <div className="form-row">
                     <div className="form-group">
-                        <label>IBAN:</label>
-                        <input
-                            type="text"
-                            name="iban"
-                            value={paymentData.iban}
+                        <label>Payment Type:</label>
+                        <select
+                            name="paymentType"
+                            value={paymentData.paymentType}
                             onChange={handleInputChange}
-                            placeholder="DE89370400440532013000"
                             required
-                        />
-                        {errors.iban && <span className="error">{errors.iban}</span>}
+                        >
+                            {paymentTypes.map(type => (
+                                <option key={type} value={type}>
+                                    {type.charAt(0).toUpperCase() + type.slice(1)}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     
-                    <div className="form-group">
-                        <label>SWIFT/BIC:</label>
-                        <input
-                            type="text"
-                            name="swiftCode"
-                            value={paymentData.swiftCode}
-                            onChange={handleInputChange}
-                            placeholder="DEUTDEFF"
-                            required
-                        />
-                        {errors.swiftCode && <span className="error">{errors.swiftCode}</span>}
-                    </div>
-                </div>
-                
-                <div className="form-row">
                     <div className="form-group">
                         <label>Amount:</label>
                         <input
@@ -175,45 +176,70 @@ const PaymentForm = ({ onSubmitPayment }) => {
                         />
                         {errors.amount && <span className="error">{errors.amount}</span>}
                     </div>
+                </div>
+                
+                <div className="form-group">
+                    <label>Recipient Name:</label>
+                    <input
+                        type="text"
+                        name="recipientName"
+                        value={paymentData.recipientName}
+                        onChange={handleInputChange}
+                        required
+                        placeholder="Employee Full Name"
+                    />
+                    {errors.recipientName && <span className="error">{errors.recipientName}</span>}
+                </div>
+                
+                <div className="form-row">
+                    <div className="form-group">
+                        <label>IBAN:</label>
+                        <input
+                            type="text"
+                            name="recipientIban"
+                            value={paymentData.recipientIban}
+                            onChange={handleInputChange}
+                            placeholder="DE89370400440532013000"
+                            required
+                        />
+                        {errors.recipientIban && <span className="error">{errors.recipientIban}</span>}
+                    </div>
                     
                     <div className="form-group">
-                        <label>Currency:</label>
-                        <select
-                            name="currency"
-                            value={paymentData.currency}
+                        <label>SWIFT/BIC:</label>
+                        <input
+                            type="text"
+                            name="recipientSwift"
+                            value={paymentData.recipientSwift}
                             onChange={handleInputChange}
+                            placeholder="DEUTDEFF"
                             required
-                        >
-                            <option value="USD">USD - US Dollar</option>
-                            <option value="EUR">EUR - Euro</option>
-                            <option value="GBP">GBP - British Pound</option>
-                            <option value="ZAR">ZAR - South African Rand</option>
-                            <option value="JPY">JPY - Japanese Yen</option>
-                        </select>
+                        />
+                        {errors.recipientSwift && <span className="error">{errors.recipientSwift}</span>}
                     </div>
                 </div>
                 
                 <div className="form-group">
-                    <label>Payment Purpose:</label>
+                    <label>Payment Description:</label>
                     <textarea
-                        name="purpose"
-                        value={paymentData.purpose}
+                        name="description"
+                        value={paymentData.description}
                         onChange={handleInputChange}
                         maxLength="255"
-                        placeholder="Brief description of the payment purpose"
+                        placeholder="Payment description and purpose"
                         rows="3"
                     />
-                    {errors.purpose && <span className="error">{errors.purpose}</span>}
+                    {errors.description && <span className="error">{errors.description}</span>}
                 </div>
                 
                 {errors.general && <div className="error general">{errors.general}</div>}
                 
                 <button type="submit" disabled={loading}>
-                    {loading ? 'Processing Payment...' : 'Process International Payment'}
+                    {loading ? 'Processing Employee Payment...' : 'Process Employee Payment'}
                 </button>
                 
                 <div className="security-notice">
-                    <p>🔒 Secure SSL Encryption • 🔍 Input Validation • 🛡️ XSS Protection</p>
+                    <p>🔒 HTTPS SSL • CSRF Protection • Input Validation • XSS Protection</p>
                 </div>
             </form>
         </div>
